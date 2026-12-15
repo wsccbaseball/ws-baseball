@@ -447,6 +447,8 @@
   const SUPA_URL = 'https://mghrapwhvihpwgqryail.supabase.co';
   const SUPA_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1naHJhcHdodmlocHdncXJ5YWlsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0MjQ0NzUsImV4cCI6MjA5MTAwMDQ3NX0.ilNGmGOOc-TIpwQx0e1cTK1YjYF9TvdL7nEGUEXiWFc';
   const UNLOCK_KEY = 'ws_hq_unlock';
+  const SEASON_EXPIRES = '2027-06-30';
+  const PREV_SEASON_EXPIRES = '2026-12-31';
   const sb = window.supabase.createClient(SUPA_URL, SUPA_ANON);
 
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -483,14 +485,31 @@
     toast._tm = setTimeout(() => t.classList.remove('show'), 2200);
   }
 
+  function seasonExpires(value) {
+    const s = String(value ?? '').trim();
+    return s === PREV_SEASON_EXPIRES ? SEASON_EXPIRES : s;
+  }
+
+  // Date-only season ends are inclusive through that UTC day, same as Press Box.
+  function seasonExpiryMs(value) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return Date.parse(`${value}T23:59:59.999Z`);
+    return Date.parse(value);
+  }
+
   function isUnlocked() {
     try {
       const raw = localStorage.getItem(UNLOCK_KEY);
       if (!raw) return false;
       const data = JSON.parse(raw);
-      if (data.expires && Date.now() > Date.parse(data.expires)) {
-        localStorage.removeItem(UNLOCK_KEY);
-        return false;
+      if (data.expires) {
+        const exp = seasonExpires(data.expires);
+        if (Date.now() > seasonExpiryMs(exp)) {
+          localStorage.removeItem(UNLOCK_KEY);
+          return false;
+        }
+        if (exp !== data.expires) {
+          try { localStorage.setItem(UNLOCK_KEY, JSON.stringify({ expires: exp })); } catch (err) {}
+        }
       }
       return true;
     } catch {
@@ -537,7 +556,7 @@
         err.textContent = data.error || data.message || `Unlock failed (${res.status})`;
         return;
       }
-      const expires = data.expires || new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString();
+      const expires = seasonExpires(data.expires || new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString());
       localStorage.setItem(UNLOCK_KEY, JSON.stringify({ expires }));
       showApp();
     } catch (e) {
