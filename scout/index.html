@@ -275,14 +275,25 @@
   "use strict";
 
   var GATE_LS='pb_scouting_unlock';
+  var GATE_EXPIRES='2027-06-30';
+  var GATE_EXPIRES_PREV='2026-12-31';
   var SUPA_URL='https://mghrapwhvihpwgqryail.supabase.co';
   var SUPA_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1naHJhcHdodmlocHdncXJ5YWlsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0MjQ0NzUsImV4cCI6MjA5MTAwMDQ3NX0.ilNGmGOOc-TIpwQx0e1cTK1YjYF9TvdL7nEGUEXiWFc';
   function gateToday(){return new Date().toISOString().slice(0,10);}
+  function gateSeasonExpires(value){
+    var s=String(value||'').trim();
+    if(!s||s===GATE_EXPIRES_PREV) return GATE_EXPIRES;
+    return s;
+  }
   function gateIsUnlocked(){
     try{
       var raw=localStorage.getItem(GATE_LS); if(!raw) return false;
       var o=JSON.parse(raw); if(!o||!o.expires) return false;
-      return gateToday()<=String(o.expires);
+      var exp=gateSeasonExpires(o.expires);
+      if(exp!==String(o.expires)){
+        try{ localStorage.setItem(GATE_LS, JSON.stringify({expires:exp})); }catch(err){}
+      }
+      return gateToday()<=exp;
     }catch(e){return false;}
   }
   function gateShowApp(){
@@ -330,7 +341,7 @@
       });
       var data=await res.json().catch(function(){return {};});
       if(!res.ok||!data.ok){ throw new Error((data&&data.error)||('Could not unlock ('+res.status+')')); }
-      localStorage.setItem(GATE_LS, JSON.stringify({expires:data.expires||'2026-12-31'}));
+      localStorage.setItem(GATE_LS, JSON.stringify({expires:gateSeasonExpires(data.expires||GATE_EXPIRES)}));
       document.getElementById('gateCode').value='';
       gateShowApp();
     }catch(e){ err.textContent=e.message||String(e); }
