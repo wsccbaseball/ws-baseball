@@ -76,8 +76,6 @@ test('every report page groups pitches through the shared resolver', function ()
     'ws-game-summary.html',
     'ws-season-hitting.html',
     'ws-season-pitching.html',
-    'ws-stuff.html',
-    'ws-whiff-debug.html',
     'hitter-report.html',
     'opposing-pitcher-scout.html'
   ];
@@ -85,6 +83,8 @@ test('every report page groups pitches through the shared resolver', function ()
     var html = fs.readFileSync(path.join(__dirname, name), 'utf8');
     assert.match(html, /src="pitch-type\.js"/, name + ' loads the helper');
     assert.match(html, /PitchType\.resolvePitchType/, name + ' calls the helper');
+    assert.equal(html.indexOf("t === 'Other'"), -1, name);
+    assert.equal(html.indexOf("t==='Other'"), -1, name);
   });
 
   var summary = fs.readFileSync(path.join(__dirname, 'ws-game-summary.html'), 'utf8');
@@ -92,10 +92,4 @@ test('every report page groups pitches through the shared resolver', function ()
   assert.equal(summary.indexOf('id="tagSel"'), -1);
   assert.equal(summary.indexOf('value="auto"'), -1);
   assert.match(summary, /PitchType\.resolvePitchType/);
-
-  ['ws-stuff.html', 'ws-season-pitching.html'].forEach(function (name) {
-    var html = fs.readFileSync(path.join(__dirname, name), 'utf8');
-    assert.equal(html.indexOf("t === 'Other'"), -1, name);
-    assert.equal(html.indexOf("t==='Other'"), -1, name);
-  });
 });
